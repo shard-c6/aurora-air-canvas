@@ -1,0 +1,6 @@
+opencv-python>=4.9.0
+mediapipe>=0.10.14
+numpy>=1.26.0
+tensorflow>=2.16.0
+tensorflow-datasets>=4.9.4
+cvzone>=1.6.1

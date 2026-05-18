@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Aurora Air Canvas — Interactive Glassmorphic Web App</title>
+    
+    <!-- Premium Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+    
+    <!-- Lucide Vector Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    
+    <!-- MediaPipe Hands & Camera CDNs -->
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils/camera_utils.js" crossorigin="anonymous"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands/hands.js" crossorigin="anonymous"></script>
+
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <!-- Ambient Background Lighting -->
+    <div class="ambient-glow bg-cyan"></div>
+    <div class="ambient-glow bg-purple"></div>
+
+    <!-- Hidden Video & Capture Layer -->
+
+    <!-- Main Workspace -->
+    <div id="app-container">
+        <!-- Interactive Drawing Workspace -->
+        <div id="canvas-wrapper">
+            <video id="webcam" autoplay playsinline muted></video>
+            <canvas id="drawing-canvas"></canvas>
+            <canvas id="hands-overlay"></canvas>
+            <!-- Camera Init Button lives inside the canvas so position:absolute centers correctly -->
+            <button id="btn-start-camera" class="glass-button start-camera-btn">
+                <i data-lucide="video"></i>
+                <span>Initialize Camera Feed</span>
+            </button>
+        </div>
+
+        <!-- Glassmorphic Header HUD -->
+        <header class="hud-panel glass-panel header-hud animate-slide-down">
+            <div class="brand">
+                <div class="brand-logo">
+                    <div class="logo-core"></div>
+                </div>
+                <div class="brand-text">
+                    <h1>AURORA AIR CANVAS</h1>
+                    <p>Computer Vision Hand-Tracked Drawing</p>
+                </div>
+            </div>
+            <div class="status-indicator">
+                <div id="camera-status" class="badge badge-error">
+                    <span class="pulse-dot"></span>
+                    <span class="badge-text">Webcam Inactive</span>
+                </div>
+            </div>
+        </header>
+
+        <!-- Right Side: Mode & System Diagnostics HUD -->
+        <aside class="hud-panel glass-panel right-hud animate-fade-in">
+            <div class="panel-section">
+                <h2>SYSTEM INFOMATION</h2>
+                <div class="diagnostics-grid">
+                    <div class="metric-card">
+                        <span class="metric-label">Engine Speed</span>
+                        <span id="fps-val" class="metric-value">00.0 <small>FPS</small></span>
+                    </div>
+                    <div class="metric-card">
+                        <span class="metric-label">Brush Size</span>
+                        <span id="brush-size-val" class="metric-value">08 <small>PX</small></span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="panel-section">
+                <h2>ACTIVE GESTURE</h2>
+                <div id="gesture-badge" class="mode-badge mode-idle">
+                    <i data-lucide="hand"></i>
+                    <span id="gesture-text">IDLE</span>
+                </div>
+                
+                <div class="finger-status-list">
+                    <div class="finger-item" id="finger-thumb">
+                        <span class="finger-indicator"></span>
+                        <span class="finger-name">Thumb</span>
+                    </div>
+                    <div class="finger-item" id="finger-index">
+                        <span class="finger-indicator"></span>
+                        <span class="finger-name">Index</span>
+                    </div>
+                    <div class="finger-item" id="finger-middle">
+                        <span class="finger-indicator"></span>
+                        <span class="finger-name">Middle</span>
+                    </div>
+                    <div class="finger-item" id="finger-ring">
+                        <span class="finger-indicator"></span>
+                        <span class="finger-name">Ring</span>
+                    </div>
+                    <div class="finger-item" id="finger-pinky">
+                        <span class="finger-indicator"></span>
+                        <span class="finger-name">Pinky</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="panel-section recognition-section">
+                <h2>ALPHABET RECOGNITION</h2>
+                <div class="recognition-box">
+                    <div id="recognized-letter" class="letter-placeholder">?</div>
+                    <div class="recognition-meta">
+                        <span class="meta-label">Match Probability</span>
+                        <span id="recognition-confidence" class="meta-value">00.0%</span>
+                    </div>
+                </div>
+                <button id="btn-recognize" class="glass-button btn-accent" disabled>
+                    <i data-lucide="cpu"></i>
+                    <span>Scan Drawing</span>
+                </button>
+            </div>
+        </aside>
+
+        <!-- Left Side: Canvas Action Panel -->
+        <aside class="hud-panel glass-panel left-hud animate-fade-in">
+            <div class="panel-section">
+                <h2>CANVAS TYPE</h2>
+                <div class="canvas-type-selector">
+                    <button id="type-camera" class="type-button active">
+                        <i data-lucide="camera"></i>
+                        <span>Camera</span>
+                    </button>
+                    <button id="type-whiteboard" class="type-button">
+                        <i data-lucide="presentation"></i>
+                        <span>Whiteboard</span>
+                    </button>
+                </div>
+            </div>
+
+            <div class="panel-section actions-section">
+                <h2>ACTIONS</h2>
+                <div class="actions-grid">
+                    <button id="btn-undo" class="glass-button" title="Undo Stroke">
+                        <i data-lucide="undo-2"></i>
+                        <span>Undo</span>
+                    </button>
+                    <button id="btn-redo" class="glass-button" title="Redo Stroke">
+                        <i data-lucide="redo-2"></i>
+                        <span>Redo</span>
+                    </button>
+                    <button id="btn-clear" class="glass-button btn-danger" title="Clear Canvas">
+                        <i data-lucide="trash-2"></i>
+                        <span>Clear</span>
+                    </button>
+                    <button id="btn-export" class="glass-button btn-success" title="Save Masterpiece">
+                        <i data-lucide="download"></i>
+                        <span>Export</span>
+                    </button>
+                </div>
+            </div>
+
+            <div class="panel-section instructions-section">
+                <h2>SHORTCUTS</h2>
+                <ul class="shortcuts-list">
+                    <li><kbd>W</kbd> Toggle Whiteboard</li>
+                    <li><kbd>Z</kbd> / <kbd>Y</kbd> Undo / Redo</li>
+                    <li><kbd>C</kbd> Clear Canvas</li>
+                    <li><kbd>S</kbd> Save Artwork</li>
+                    <li><kbd>Space</kbd> Scan Drawing</li>
+                </ul>
+            </div>
+        </aside>
+
+        <!-- Bottom: Palette & Brush Configurator Dock -->
+        <footer class="hud-panel glass-panel bottom-hud animate-slide-up">
+            <div class="dock-section color-picker-section">
+                <span class="dock-label">BRUSH COLOR</span>
+                <div class="color-palette">
+                    <!-- Custom color bubbles with neon glows -->
+                    <button class="color-bubble active" data-color="Cyan" style="--bubble-color: rgb(0, 240, 255);" title="Neon Cyan"></button>
+                    <button class="color-bubble" data-color="Purple" style="--bubble-color: rgb(255, 85, 210);" title="Neon Purple"></button>
+                    <button class="color-bubble" data-color="Green" style="--bubble-color: rgb(125, 255, 90);" title="Neon Green"></button>
+                    <button class="color-bubble" data-color="White" style="--bubble-color: rgb(245, 245, 255);" title="Electric White"></button>
+                    <button class="color-bubble" data-color="Red" style="--bubble-color: rgb(255, 80, 80);" title="Vibrant Red"></button>
+                </div>
+            </div>
+
+            <div class="dock-divider"></div>
+
+            <div class="dock-section size-slider-section">
+                <span class="dock-label">BRUSH SIZE</span>
+                <div class="slider-wrapper">
+                    <input type="range" id="brush-size-slider" min="3" max="42" value="8" step="1">
+                    <span id="slider-indicator">8px</span>
+                </div>
+            </div>
+        </footer>
+
+        <!-- Toast Notification Panel -->
+        <div id="toast-container"></div>
+    </div>
+
+    <script src="app.js"></script>
+</body>
+</html>
