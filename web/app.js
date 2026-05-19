@@ -448,7 +448,7 @@ function onHandTrackingResults(results) {
 
     // DRAW: index finger up, middle down — checked FIRST before pinch
     // so pointing with index never accidentally triggers erase
-    } else if (fingersOpen.index && !fingersOpen.middle && !isPinching) {
+    } else if (fingersOpen.index && !fingersOpen.middle) {
         detectedMode = 'DRAW';
         isActiveDrawing = true;
         handleDrawOrEraseStep(indexTip, false);
@@ -523,12 +523,12 @@ function detectFingerStates(landmarks, handedness) {
     }));
     
     // Index, Middle, Ring, Pinky extended logic:
-    // A finger is open if its tip-to-knuckle (MCP) distance is greater than PIP-to-knuckle (MCP) distance.
-    // Scale-invariant and local perspective-invariant math.
-    const checkFinger = (tipIdx, pipIdx, mcpIdx) => {
-        const tipDist = Math.hypot(points[tipIdx].x - points[mcpIdx].x, points[tipIdx].y - points[mcpIdx].y);
-        const pipDist = Math.hypot(points[pipIdx].x - points[mcpIdx].x, points[pipIdx].y - points[mcpIdx].y);
-        return tipDist > pipDist * 1.12;
+    // A finger is open if its tip-to-wrist (0) distance is greater than PIP-to-wrist distance.
+    // Extremely robust because folded fingers curl in, bringing the tip closer to the wrist than the PIP is.
+    const checkFinger = (tipIdx, pipIdx) => {
+        const tipDist = Math.hypot(points[tipIdx].x - points[0].x, points[tipIdx].y - points[0].y);
+        const pipDist = Math.hypot(points[pipIdx].x - points[0].x, points[pipIdx].y - points[0].y);
+        return tipDist > pipDist * 1.08;
     };
     
     // Hybrid mirror-robust and left/right-agnostic Thumb detection:
@@ -553,10 +553,10 @@ function detectFingerStates(landmarks, handedness) {
     
     return {
         thumb: thumbOpen,
-        index: checkFinger(8, 6, 5),
-        middle: checkFinger(12, 10, 9),
-        ring: checkFinger(16, 14, 13),
-        pinky: checkFinger(20, 18, 17)
+        index: checkFinger(8, 6),
+        middle: checkFinger(12, 10),
+        ring: checkFinger(16, 14),
+        pinky: checkFinger(20, 18)
     };
 }
 
